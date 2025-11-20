@@ -15,66 +15,82 @@ extern "C" {
 #include "ini.h"
 }
 
-#include "dictionary.hpp"
+#include "cdictionary.hpp"
 #include "cppmap.hpp"
 
-#include <concepts>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <typeinfo>
 
-//#include <dataclass.hpp>
+
 
 
 namespace inicpp {
 
 using IniVariable = dscpp::DictionaryKey;
-using IniMap = dscpp::MMap< const std::string, IniVariable* >;
+using IniMap = dscpp::MMap< std::string, dscpp::DictionaryKey* >;
+using IniSection = typename IniMap::submap_t;
 
+IniMap& parse( const struct _dictionary_* cdict );
+IniMap& parse( const dscpp::DictionaryC& dict );
+IniMap& parse( const std::string filecontent );
 IniMap& parseFromFile( const char* filepath );
 
+
+using file_error = std::out_of_range;
 
 class Ini
     :   public IniMap
 {
 public:
+    static IniMap& parse( const struct _dictionary_* cdict );
+    static IniMap& parse( const dscpp::DictionaryC& dict );
+    static IniMap& parse( const std::string filecontent );
     static IniMap& parseFromFile( const char* filepath );
 
     Ini( const std::string filepath );
+    Ini( const IniMap& inimap );
 
-    //using ClassFactory = dscpp::ClassFactory;
+    size_t apply( dscpp::DictionaryC& dict );
 
     class Compact
     {
     protected:
-        ini_t* m_ini;
-        dscpp::Dictionary& m_dict;
+        dscpp::DictionaryC& m_dict;
         
     public:
-        Compact();
+        Compact( struct _dictionary_* cdict );
+        Compact( const IniMap& inimap );
+
+        dscpp::DictionaryC& dict();
 
         dscpp::DictionaryKey& get_key( const char* section_name, const char* key );
-        dscpp::DictionaryKey& get_key_byIndex( const char* section_name, const unsigned int idx );
+        dscpp::DictionaryKey* get_key_byIndex( const char* section_name, const unsigned int idx );
     };
+
+    Compact& toCompact() const;
+    size_t apply( Compact& ini_compact );
 
     class PerSection
     {
     protected:
-        dscpp::Dictionary& m_dict;
+        dscpp::DictionaryC& m_dict;
 
     public:
-        PerSection( dscpp::Dictionary& dict );
+        PerSection( dscpp::DictionaryC& dict );
+        PerSection( struct _dictionary_* cdict );
+        PerSection( const IniMap& inimap );
 
-        dscpp::Dictionary::Section& get_section( const char* key );
+        dscpp::DictionaryC& dict();
+
+        dscpp::Dictionary::Section& get_section( const char* section_key );
         dscpp::DictionaryKey& get_key( const char* section_name, const char* key );
-        dscpp::DictionaryKey& get_key( const dscpp::Dictionary::Section& dct_section, const char* key );
+        dscpp::DictionaryKey& get_key( dscpp::Dictionary::Section& dct_section, const char* key );
     };
 
-
-    
-    /*template< class InheritingClass, class DataType >
-        requires dscpp::is_datatype< DataType >::value
-    using DataClass = dscpp::DataClass;*/
+    PerSection& toPerSection() const;
+    size_t apply( PerSection& ini_perSection );
 
 protected:
 
@@ -82,7 +98,8 @@ public:
     static Compact* getFromFile( const char* filepath );
     static PerSection* getFile( const char* filepath );
 
-    static PerSection* transform( const Compact& compact_ini );
+    static PerSection* transform( Compact& compact_ini );
+    static Compact* transformCompact( PerSection& persection_ini );
 };
 
 } // namespace inicpp
