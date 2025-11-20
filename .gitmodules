@@ -1,0 +1,9 @@
+[submodule "lib/libdscpp"]
+	path = lib/libdscpp
+	url = https://github.com/onepointerT/libdscpp.git
+[submodule "lib/ini"]
+	path = lib/ini
+	url = https://github.com/rxi/ini.git
+[submodule "lib/iniparser"]
+	path = lib/iniparser
+	url = https://github.com/ndevilla/iniparser.git
